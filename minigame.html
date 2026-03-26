@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Game Click</title>
+<style>
+*{box-sizing:border-box;}
+body{
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  margin:0;
+  background: linear-gradient(135deg,#1e3c72,#2a5298);
+  color:#f0f9ff;
+  text-align:center;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.screen{
+  display:none;
+  padding:20px;
+  max-width:800px;
+  width:100%;
+  margin:auto;
+}
+.active{ display:block; }
+.card{
+  background: rgba(0,0,0,0.28);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 14px;
+  padding: 20px;
+  backdrop-filter: blur(8px);
+}
+button{
+  padding:14px 22px;
+  font-size:18px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  background:#00c9ff;
+  color:#000;
+  font-weight:700;
+  box-shadow:0 8px 16px rgba(0,0,0,0.2);
+  transition:0.25s ease;
+}
+button:hover{
+  transform:translateY(-2px) scale(1.03);
+  background:#92fe9d;
+}
+.diff-btn{
+  margin-right:10px;
+  width:120px;
+  padding:10px 8px;
+  font-weight:700;
+  color:#fff;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.3);
+  transition:0.2s;
+}
+.diff-btn.active{ box-shadow:0 0 0 3px rgba(255,255,255,0.35); }
+.diff-label{ color:#fff; font-size:14px; margin-top:8px; }
+.diff-easy{ background:#2ecc71; }
+.diff-medium{ background:#f1c40f; color:#000; }
+.diff-hard{ background:#e74c3c; }
+#game{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px,1fr));
+  gap:10px;
+  margin-top:20px;
+}
+.game-btn{
+  height:82px;
+  background:#ffffff;
+  color:#000;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  cursor:pointer;
+  border:2px solid rgba(0,0,0,.1);
+  transition:0.25s ease;
+}
+.game-btn:hover{
+  background:#ffeb3b;
+  transform: scale(1.06);
+}
+.game-btn.missed{
+  background:#f44336;
+  color:#fff;
+  cursor:not-allowed;
+}
+.game-btn.winner{
+  background:#04aa6d;
+  color:#fff;
+}
+.game-status{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:12px;
+  border:1px solid rgba(255,255,255,.24);
+  padding:10px 14px;
+  border-radius:10px;
+  background:rgba(0,0,0,.2);
+}
+.game-status span{ font-size:0.95rem; }
+#prize img{ width:180px; margin-top:14px; }
+.fade{ animation:fadeIn 0.7s ease; }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(15px);} to{opacity:1; transform:translateY(0);} }
+
+@media (max-width: 900px) {
+  body { padding: 12px; }
+  .card { padding: 16px; margin-bottom: 14px; }
+  #topBar { width: calc(100% - 24px); left: 12px; right: 12px; font-size: 13px; }
+  #topBar img { width: 20px; height: 20px; }
+  .screen { max-width: 100%; padding: 14px; }
+  .game-status { flex-direction: column; align-items: flex-start; }
+  .game-status span { width: 100%; margin-bottom: 6px; }
+  #game { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 8px; margin-top: 16px; }
+  .game-btn { height: 64px; font-size: 14px; }
+  .diff-btn { width: 100%; margin: 4px 0; }
+  button { padding: 10px 14px; font-size: 16px; }
+}
+
+@media (max-width: 520px) {
+  .game-btn { height: 54px; font-size: 13px; }
+  .card { padding: 12px; }
+  .diff-label { font-size: 13px; }
+  #topBar { padding: 8px 10px; }
+}
+
+</style>
+</head>
+<body>
+
+<div id="topBar" style="position:fixed; top:12px; right:12px; background:rgba(0,0,0,0.4); padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.25); display:flex; align-items:center; gap:10px; z-index:50;">
+  <span style="font-size:13px; color:#fff;">👤 <strong id="topPlayerName">Anônimo</strong></span>
+  <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" alt="avatar" style="width:24px; height:24px; border-radius:50%; border:1px solid rgba(255,255,255,0.5);">
+</div>
+
+<!-- Tela inicial -->
+<div id="start" class="screen active fade card">
+  <h1>🎮 MiniPreto</h1>
+  <p>Coloca o seu nome bixin!:</p>
+  <input id="playerName" type="text" placeholder="Seu nome" style="font-size:18px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);width:80%;max-width:240px;">
+
+  <div id="playerStats" style="margin-top:20px; text-align:left;">
+    <h3>Estatísticas do jogador</h3>
+    <p id="statGames">Jogos: 0</p>
+    <p id="statWins">Vitórias: 0</p>
+    <p id="statLosses">Derrotas: 0</p>
+    <p id="statAttempts">Tentativas totais usadas: 0</p>
+    <p id="statBest">Melhor vitória: --</p>
+  </div>
+
+  <div id="difficultySelector" style="margin-top:20px; text-align:center;">
+    <h3 style="color:#fff;">Escolha a dificuldade</h3>
+    <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px;">
+      <button class="diff-btn diff-easy active" onclick="selectDifficulty('easy')">Fácil</button>
+      <button class="diff-btn diff-medium" onclick="selectDifficulty('medium')">Médio</button>
+      <button class="diff-btn diff-hard" onclick="selectDifficulty('hard')">Difícil</button>
+    </div>
+    <p class="diff-label" id="diffInfo">15 botões, 5 tentativas</p>
+  </div>
+
+  <div id="globalLeaderboard" style="margin-top:20px; text-align:left;">
+    <h3>Top ganhador (único nome)</h3>
+    <ul id="globalWinnerBoard" style="padding-left:20px; margin-bottom:12px;"></ul>
+    <h3>Top perdedor (único nome)</h3>
+    <ul id="globalLoserBoard" style="padding-left:20px;"></ul>
+  </div>
+
+  <button onclick="nextScreen('desc')" style="margin-top:15px;">Iniciar</button>
+</div>
+
+<!-- Descrição -->
+<div id="desc" class="screen fade">
+  <h2>Descrição</h2>
+  <p id="descriptionPara">O BAGUI É UM TESTE OKAY!!!!</p>
+  <button onclick="startGame()" style="margin-left:10px;">Continuar</button>
+</div>
+
+<!-- Configurações -->
+<div id="settings" class="screen fade card">
+  <h2>Configurações</h2>
+  <p>Altere o texto exibido na descrição do jogo.</p>
+  <label style="display:block; text-align:left; margin:8px 0;">Descrição do jogo:<br>
+    <textarea id="descriptionInput" rows="3" style="width:100%; border-radius:8px; padding:8px;">Clique nos botões e tente encontrar o botão premiado!</textarea>
+  </label>
+  <button onclick="saveSettings()">Salvar</button>
+  <button onclick="nextScreen('desc')" style="margin-left:10px;">Voltar</button>
+</div>
+
+<!-- Jogo -->
+<div id="gameScreen" class="screen fade card">
+  <h2>Encontre o prêmio 🎁</h2>
+  <div class="game-status">
+    <span id="attempts">Tentativas: 0/5</span>
+    <span id="message">Boa sorte! Clique e descubra.</span>
+  </div>
+  <div id="game"></div>
+</div>
+
+<!-- Game Over -->
+<div id="gameOver" class="screen fade card">
+  <h2>☠️ RUIM PRA CACETE!</h2>
+  <p>Você usou todas as tentativas sem encontrar o prêmio.</p>
+  <button onclick="startGame()">Tentar de novo</button>
+  <button onclick="nextScreen('start')" style="margin-left:10px;">Voltar ao menu</button>
+</div>
+
+<!-- Prêmio -->
+<div id="prize" class="screen fade card">
+  <h2>🎉 VENCEU SEU!</h2>
+  <p>Parabéns! Você encontrou o botão premiado!</p>
+  <img src="https://cdn-icons-png.flaticon.com/512/3159/3159066.png" alt="prêmio">
+  <br><br>
+  <button onclick="startGame()">Jogar novamente</button>
+  <button onclick="nextScreen('start')" style="margin-left:10px;">Voltar ao menu</button>
+</div>
+
+<script>
+function nextScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+const game = document.getElementById('game');
+let total = 15;
+let maxAttempts = 5;
+let attempts = 0;
+let winner;
+let gameOver = false;
+let difficulty = 'easy';
+let gameDescription = 'Clique nos botões e tente encontrar o botão premiado!';
+
+function selectDifficulty(level){
+  difficulty = level;
+  const infos = {
+    easy: { total:15, maxAttempts:5, text:'Fácil - 15 botões, 5 tentativas' },
+    medium: { total:45, maxAttempts:10, text:'Médio - 45 botões, 10 tentativas' },
+    hard: { total:70, maxAttempts:20, text:'Difícil - 70 botões, 20 tentativas' }
+  };
+  const btns = document.querySelectorAll('.diff-btn');
+  btns.forEach(b=> b.classList.remove('active'));
+  const activeBtn = document.querySelector('.diff-' + level);
+  if(activeBtn) activeBtn.classList.add('active');
+  const info = infos[level] || infos.easy;
+  document.getElementById('diffInfo').innerText = info.text;
+  total = info.total;
+  maxAttempts = info.maxAttempts;
+}
+
+
+function updateDescription(){
+  document.getElementById('descriptionPara').innerText = gameDescription;
+  document.getElementById('descriptionInput').value = gameDescription;
+}
+
+function saveSettings(){
+  const newDesc = document.getElementById('descriptionInput').value.trim();
+  if(newDesc){ gameDescription = newDesc; }
+  updateDescription();
+  nextScreen('desc');
+}
+
+function loadSavedPlayer(){
+  const savedName = localStorage.getItem('mg_savedName') || '';
+  if(savedName){
+    document.getElementById('playerName').value = savedName;
+    document.getElementById('topPlayerName').innerText = savedName;
+    updatePlayerStats(savedName);
+  }
+}
+
+function getPlayerStats(name){
+  const all = JSON.parse(localStorage.getItem('mg_playerStats') || '{}');
+  return all[name] || { games:0, wins:0, losses:0, attempts:0, bestAttempt:null };
+}
+
+function savePlayerStats(name, stats){
+  const all = JSON.parse(localStorage.getItem('mg_playerStats') || '{}');
+  all[name] = stats;
+  localStorage.setItem('mg_playerStats', JSON.stringify(all));
+}
+
+function updatePlayerStats(name){
+  const stats = getPlayerStats(name);
+  document.getElementById('statGames').innerText = `Jogos: ${stats.games}`;
+  document.getElementById('statWins').innerText = `Vitórias: ${stats.wins}`;
+  document.getElementById('statLosses').innerText = `Derrotas: ${stats.losses}`;
+  document.getElementById('statAttempts').innerText = `Tentativas totais usadas: ${stats.attempts}`;
+  document.getElementById('statBest').innerText = stats.bestAttempt ? `Melhor vitória: ${stats.bestAttempt} tentativa(s)` : 'Melhor vitória: --';
+}
+
+function setCurrentPlayer(name){
+  const actualName = name || 'Anônimo';
+  localStorage.setItem('mg_savedName', actualName);
+  document.getElementById('topPlayerName').innerText = actualName;
+  updatePlayerStats(actualName);
+  renderGlobalLeaderboard();
+}
+
+function getAllPlayerStats(){
+  return JSON.parse(localStorage.getItem('mg_playerStats') || '{}');
+}
+
+function renderGlobalLeaderboard(){
+  const all = getAllPlayerStats();
+  const list = Object.keys(all).map(name=>({name, ...all[name]}));
+
+  const topWinners = list.filter(p=>p.bestAttempt !== null).sort((a,b)=>a.bestAttempt - b.bestAttempt).slice(0,5);
+  const topLosers = list.filter(p=>p.losses > 0).sort((a,b)=>b.losses - a.losses || b.attempts - a.attempts).slice(0,5);
+
+  const winnerBox = document.getElementById('globalWinnerBoard');
+  const loserBox = document.getElementById('globalLoserBoard');
+
+  if(winnerBox){
+    winnerBox.innerHTML = topWinners.length ? topWinners.map((p,i)=>`<li>${i+1}. ${p.name} - ${p.bestAttempt} tentativa(s)</li>`).join('') : '<li>Nenhum vencedor ainda</li>';
+  }
+  if(loserBox){
+    loserBox.innerHTML = topLosers.length ? topLosers.map((p,i)=>`<li>${i+1}. ${p.name} - ${p.losses} derrota(s)</li>`).join('') : '<li>Nenhum perdedor ainda</li>';
+  }
+}
+
+function updateStatus(text){
+  document.getElementById('attempts').innerText = `Tentativas: ${attempts}/${maxAttempts}`;
+  document.getElementById('message').innerText = text;
+}
+
+function clearGameButtons(){
+  game.innerHTML = '';
+}
+
+function startGame(){
+  const playerNameInput = document.getElementById('playerName');
+  const playerName = playerNameInput && playerNameInput.value.trim() ? playerNameInput.value.trim() : 'Anônimo';
+  setCurrentPlayer(playerName);
+
+  // assegura que o total/maxAttempts corresponde à dificuldade selecionada
+  selectDifficulty(difficulty);
+
+  attempts = 0;
+  winner = Math.floor(Math.random() * total);
+  gameOver = false;
+  clearGameButtons();
+  updateStatus('Boa sorte! Clique e descubra.');
+  nextScreen('gameScreen');
+
+  for(let i=0;i<total;i++){
+    const btn = document.createElement('div');
+    btn.className = 'game-btn';
+    btn.innerText = 'Clique';
+    btn.dataset.winner = i === winner ? 'true' : 'false';
+
+    btn.onclick = ()=>{
+      if(gameOver || btn.classList.contains('missed')) return;
+
+        if(btn.dataset.winner === 'true'){
+        btn.classList.add('winner');
+        btn.innerText = 'Prêmio!';
+        gameOver = true;
+        updateStatus('Parabéns! Você acertou.');
+
+        const stats = getPlayerStats(playerName);
+        stats.games += 1;
+        stats.wins += 1;
+        stats.attempts += attempts + 1;
+        stats.bestAttempt = stats.bestAttempt === null ? attempts + 1 : Math.min(stats.bestAttempt, attempts + 1);
+        savePlayerStats(playerName, stats);
+        updatePlayerStats(playerName);
+
+        setTimeout(()=> nextScreen('prize'), 350);
+      } else {
+        attempts++;
+        btn.classList.add('missed');
+        btn.innerText = 'Errou';
+        updateStatus('Tente novamente.');
+
+        if(attempts >= maxAttempts){
+          gameOver = true;
+          updateStatus('Você ficou sem tentativas.');
+
+          const stats = getPlayerStats(playerName);
+          stats.games += 1;
+          stats.losses += 1;
+          stats.attempts += attempts;
+          savePlayerStats(playerName, stats);
+          updatePlayerStats(playerName);
+
+          setTimeout(()=> nextScreen('gameOver'), 360);
+        }
+      }
+    };
+
+    game.appendChild(btn);
+  }
+}
+
+updateDescription();
+selectDifficulty('easy');
+loadSavedPlayer();
+// Inicializa somente após clicar em "Continuar" na tela de descrição
+</script>
+
+</body>
+</html>
